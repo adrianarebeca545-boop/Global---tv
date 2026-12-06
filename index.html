@@ -24,7 +24,21 @@ video{width:100%;max-height:350px;background:#000}
 footer{text-align:center;padding:25px;color:#8da4c4}
 </style>
 </head>
-<body>
+<div id="canale-tv">
+  <h2>📺 Canale TV</h2>
+  <button onclick="deschideCanal('https://www.tvrplus.ro/live/tvr1')">
+    TVR 1 – LIVE
+  </button>
+  <div id="player-tv"></div>
+</div>
+
+<script>
+function deschideCanal(link) {
+  document.getElementById("player-tv").innerHTML =
+    '<iframe src="' + link +
+    '" width="100%" height="300" allowfullscreen></iframe>';
+}
+</script><body>
 <header>
 <div class="logo">🌍 GLOBAL TV</div>
 <p>Your world. Your television.</p>
