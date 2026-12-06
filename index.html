@@ -1,1 +1,87 @@
 
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#07152e">
+<title>Global TV</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#07152e;color:white;font-family:Arial,sans-serif}
+header{padding:24px 18px;background:#0d2042;text-align:center}
+.logo{font-size:30px;font-weight:bold;color:#35aaff}
+header p{color:#b9c9df;margin-bottom:0}
+main{padding:20px;max-width:950px;margin:auto}
+h2{font-size:21px}
+input{width:100%;padding:15px;border:0;border-radius:10px;font-size:16px;margin:10px 0 20px}
+.categories{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+button{background:#15345f;color:white;border:1px solid #28558c;padding:15px;border-radius:10px;font-size:15px;cursor:pointer}
+button:active{background:#167ac4}
+.player{background:#000;border-radius:12px;padding:35px 12px;text-align:center;margin-top:20px}
+video{width:100%;max-height:350px;background:#000}
+.note{color:#b9c9df;font-size:13px;line-height:1.6}
+footer{text-align:center;padding:25px;color:#8da4c4}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">🌍 GLOBAL TV</div>
+<p>Your world. Your television.</p>
+</header>
+<main>
+<h2>Descoperă televiziunea din întreaga lume</h2>
+<input id="search" type="text" placeholder="🔎 Caută un canal..." oninput="searchChannels()">
+<h2>Categorii</h2>
+<div class="categories">
+<button onclick="showCategory('România')">🇷🇴 România</button>
+<button onclick="showCategory('Internaționale')">🌍 Internaționale</button>
+<button onclick="showCategory('Știri')">📰 Știri</button>
+<button onclick="showCategory('Sport')">⚽ Sport</button>
+<button onclick="showCategory('Filme')">🎬 Filme</button>
+<button onclick="showCategory('Documentare')">🌿 Documentare</button>
+<button onclick="showCategory('Copii')">🧸 Copii</button>
+<button onclick="showCategory('Muzică')">🎵 Muzică</button>
+</div>
+<h2 id="channelTitle">Canale TV</h2>
+<div id="channels">
+<p class="note">Selectează o categorie pentru a descoperi canalele disponibile.</p>
+</div>
+<div class="player">
+<h2 id="playerTitle">GLOBAL TV PLAYER</h2>
+<video id="video" controls playsinline></video>
+<p class="note">Alege un canal autorizat pentru redare.</p>
+</div>
+<p class="note">Global TV este o platformă în dezvoltare. Canalele vor fi adăugate numai prin surse oficiale sau cu permisiunea titularilor drepturilor.</p>
+</main>
+<footer>© 2026 Global TV</footer>
+<script>
+const data={
+"România":["TVR 1","TVR 2","TVR Info"],
+"Internaționale":["France 24","DW English","NASA TV"],
+"Știri":["TVR Info","France 24","DW English"],
+"Sport":["Canale sportive autorizate – în curând"],
+"Filme":["Canale de filme autorizate – în curând"],
+"Documentare":["NASA TV","Canale documentare – în curând"],
+"Copii":["Canale pentru copii – în curând"],
+"Muzică":["Canale muzicale autorizate – în curând"]
+};
+function showCategory(category){
+document.getElementById("channelTitle").textContent=category;
+document.getElementById("channels").innerHTML=data[category].map(c=>'<button style="width:100%;margin:5px 0" onclick="selectChannel(\''+c+'\')">'+c+'</button>').join('');
+}
+function selectChannel(name){
+document.getElementById("playerTitle").textContent=name;
+document.getElementById("video").removeAttribute("src");
+document.getElementById("video").load();
+}
+function searchChannels(){
+let q=document.getElementById("search").value.toLowerCase();
+let all=[...new Set(Object.values(data).flat())];
+let matches=all.filter(c=>c.toLowerCase().includes(q));
+document.getElementById("channelTitle").textContent="Rezultatele căutării";
+document.getElementById("channels").innerHTML=matches.map(c=>'<button style="width:100%;margin:5px 0" onclick="selectChannel(\''+c+'\')">'+c+'</button>').join('') || '<p>Nu am găsit canale.</p>';
+}
+</script>
+</body>
+</html>
