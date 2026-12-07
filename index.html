@@ -1,4 +1,540 @@
-<!doctype html><html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101d35"><link rel="manifest" href="manifest.webmanifest"><title>Global TV</title><style> *{box-sizing:border-box}body{margin:0;background:#101d35;color:#fff;font:16px system-ui}header,main,footer{max-width:1050px;margin:auto;padding:20px}header{background:#183457}h1{color:#71c5ff}button,a,input{font:inherit}button,a{background:#24517e;color:white;border:1px solid #47729a;border-radius:10px;padding:12px;cursor:pointer;text-decoration:none}input{width:100%;padding:14px;border-radius:10px;border:0;margin:12px 0}#cats{display:flex;flex-wrap:wrap;gap:8px}.active{background:#0879bf}#list{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}article,section{background:#1b304e;padding:15px;border-radius:14px;margin:12px 0}article button{width:100%;margin-top:7px}iframe{width:100%;aspect-ratio:16/9;border:0;background:#000}small,p{color:#c3d4e8}#official{display:inline-block} [hidden]{display:none!important}</style></head><body><header><h1>🌍 GLOBAL TV</h1><p>Televiziunea din întreaga lume</p><button id="install" hidden>Instalează aplicația</button></header><main><input id="search" type="search" placeholder="Caută un canal..." aria-label="Caută un canal"><nav id="cats"></nav><section id="player" hidden><h2 id="title"></h2><p id="status"></p><iframe id="frame" title="Player TV" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen hidden></iframe><a id="official" target="_blank" rel="noopener noreferrer">Deschide site-ul oficial</a> <button id="stop">Închide playerul</button></section><h2 id="count"></h2><div id="list"></div></main><footer>Global TV · Catalog independent de surse oficiale. Unele servicii necesită abonament sau au restricții geografice.</footer><script>
-const data=[['TVR 1','România','https://www.tvrplus.ro/'],['TVR 2','România','https://www.tvrplus.ro/'],['TVR Info','România,Știri','https://www.tvrplus.ro/'],['Digi24','România,Știri','https://www.digi24.ro/live/digi24'],['Antena 3 CNN','România,Știri','https://www.antena3.ro/'],['Pro TV','România','https://www.protv.ro/'],['Antena 1','România','https://a1.ro/'],['Kanal D','România','https://www.kanald.ro/'],['Prima TV','România','https://www.primatv.ro/'],['B1 TV','România,Știri','https://www.b1tv.ro/'],['TVR Cultural','România,Muzică,Documentare','https://www.tvrplus.ro/'],['France 24','Internaționale,Știri','https://www.france24.com/en/live','https://www.youtube-nocookie.com/embed/h3MuIUNCCzI'],['Al Jazeera','Internaționale,Știri','https://www.aljazeera.com/live','https://www.youtube-nocookie.com/embed/gCNeDWCI0vo'],['DW','Internaționale,Știri','https://www.dw.com/'],['Euronews','Internaționale,Știri','https://www.euronews.com/'],['BBC News','Internaționale,Știri','https://www.bbc.com/news'],['NASA+','Documentare,Internaționale','https://plus.nasa.gov/'],['ARTE','Filme,Documentare,Muzică','https://www.arte.tv/'],['FIFA+','Sport','https://www.plus.fifa.com/'],['Olympics','Sport','https://www.olympics.com/'],['KiKA','Copii','https://www.kika.de/'],['Mezzo','Muzică','https://www.mezzo.tv/'],['Plex','Filme','https://watch.plex.tv/']];
-const $=id=>document.getElementById(id);let cat='Toate',fav=[];try{let x=JSON.parse(localStorage.getItem('gtv-fav')||'[]');if(Array.isArray(x))fav=x}catch{}const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');function button(t,f){let b=document.createElement('button');b.textContent=t;b.onclick=f;return b}function render(){ $('cats').replaceChildren();for(const c of ['Toate','România','Internaționale','Știri','Sport','Filme','Documentare','Copii','Muzică','Favorite']){let b=button(c,()=>{cat=c;render()});b.classList.toggle('active',c===cat);$('cats').append(b)}let rows=data.filter(d=>(cat==='Toate'||(cat==='Favorite'?fav.includes(d[0]):d[1].split(',').includes(cat)))&&norm(d[0]).includes(norm($('search').value)));$('count').textContent=rows.length+' rezultate';$('list').replaceChildren();for(const d of rows){let a=document.createElement('article'),h=document.createElement('h3');h.textContent=d[0];a.append(h,button('▶ Vizionează',()=>watch(d)),button(fav.includes(d[0])?'★ Favorit':'☆ Adaugă',()=>{fav=fav.includes(d[0])?fav.filter(x=>x!==d[0]):[...fav,d[0]];try{localStorage.setItem('gtv-fav',JSON.stringify(fav))}catch{}render()}));$('list').append(a)}}function watch(d){$('player').hidden=false;$('title').textContent=d[0];$('official').href=d[2];$('frame').hidden=!d[3];$('frame').src=d[3]||'about:blank';$('status').textContent=d[3]?'Dacă transmisia integrată nu pornește, deschide site-ul oficial.':'Vizionarea se face pe site-ul oficial, dacă este disponibilă.';$('player').scrollIntoView({behavior:'smooth'})}$('stop').onclick=()=>{$('frame').src='about:blank';$('player').hidden=true};$('search').oninput=()=>{cat='Toate';render()};render();let promptEvent;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptEvent=e;$('install').hidden=false});$('install').onclick=async()=>{if(promptEvent){await promptEvent.prompt();promptEvent=null;$('install').hidden=true}};if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
-</script></body></html>
+
+
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101d35">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Global TV</title>
+<style>
+*{box-sizing:border-box}
+:root{
+--bg:#101d35;
+--panel:#1b304e;
+--text:#ffffff;
+--muted:#c3d4e8;
+--button:#24517e;
+--accent:#0879bf;
+}
+body.light{
+--bg:#eef3f9;
+--panel:#ffffff;
+--text:#14243c;
+--muted:#42546b;
+--button:#24517e;
+}
+body{margin:0;background:var(--bg);color:var(--text);font:16px system-ui}
+header,main,footer{max-width:1100px;margin:auto;padding:18px}
+header{background:var(--panel);border-radius:0 0 20px 20px}
+h1{color:#71baff;margin:8px 0}
+p,small{color:var(--muted)}
+button,a,input,select{font:inherit}
+button,a.action{display:inline-block;background:var(--button);color:white;border:1px solid #47729a;border-radius:12px;padding:12px;cursor:pointer;text-decoration:none}
+button.active{background:var(--accent)}
+input,select{width:100%;padding:14px;border:1px solid #7890aa;border-radius:10px;margin:8px 0;background:var(--panel);color:var(--text)}
+nav,.toolbar{display:flex;flex-wrap:wrap;gap:8px}
+section,article{background:var(--panel);padding:16px;border-radius:16px;margin:12px 0}
+#list{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}
+article{margin:0}
+article button{width:100%;margin-top:8px}
+iframe{width:100%;aspect-ratio:16/9;border:0;background:#000;border-radius:12px}
+[hidden]{display:none!important}
+footer{padding-bottom:100px;font-size:13px;color:var(--muted)}
+.bottom{position:fixed;bottom:0;left:0;right:0;background:var(--panel);display:flex;justify-content:center;gap:5px;padding:10px;z-index:10}
+.bottom button{flex:1;max-width:180px;padding:10px 4px;font-size:13px}
+#message{white-space:pre-wrap;overflow-wrap:anywhere}
+label{display:block;margin-top:12px}
+</style>
+</head>
+<body>
+
+<header>
+<h1>🌍 GLOBAL TV</h1>
+<p data-i="subtitle">Televiziunea din întreaga lume</p>
+<div class="toolbar">
+<button id="install" hidden data-i="install">Instalează aplicația</button>
+<button id="topAccount" data-i="account">👤 Contul meu</button>
+<button id="topSettings" data-i="settings">⚙️ Setări</button>
+</div>
+</header>
+
+<main>
+<div id="home">
+<input id="search" type="search" placeholder="Caută un canal...">
+<nav id="cats"></nav>
+
+<section id="player" hidden>
+<h2 id="title"></h2>
+<p id="status"></p>
+<iframe id="frame" title="Global TV Player" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen hidden></iframe>
+<a id="official" class="action" target="_blank" rel="noopener noreferrer" data-i="official">Deschide site-ul oficial</a>
+<button id="stop" data-i="close">Închide playerul</button>
+</section>
+
+<h2 id="count"></h2>
+<div id="list"></div>
+</div>
+
+<section id="accountPage" hidden>
+<h2 data-i="account">👤 Contul meu</h2>
+
+<div id="guest">
+<label for="name" data-i="name">Nume</label>
+<input id="name" autocomplete="name" maxlength="60">
+
+<label for="email">Email</label>
+<input id="email" type="email" autocomplete="email">
+
+<label for="password" data-i="password">Parolă</label>
+<input id="password" type="password" autocomplete="current-password">
+
+<div class="toolbar">
+<button id="login" disabled data-i="login">Conectare</button>
+<button id="register" disabled data-i="register">Creează cont</button>
+<button id="reset" disabled data-i="reset">Am uitat parola</button>
+</div>
+</div>
+
+<div id="profile" hidden>
+<h3 id="profileName"></h3>
+<p id="profileEmail"></p>
+<p id="verified"></p>
+<label for="newName" data-i="name">Nume</label>
+<input id="newName" maxlength="60">
+<div class="toolbar">
+<button id="saveName" data-i="save">Salvează profilul</button>
+<button id="verify" data-i="verify">Verifică adresa de email</button>
+<button id="logout" data-i="logout">Deconectare</button>
+</div>
+</div>
+<p id="message" role="status" aria-live="polite"></p>
+</section>
+
+<section id="settingsPage" hidden>
+<h2 data-i="settings">⚙️ Setări</h2>
+
+<label for="theme" data-i="theme">Aspectul aplicației</label>
+<select id="theme">
+<option value="dark" data-i="dark">Mod întunecat</option>
+<option value="light" data-i="light">Mod luminos</option>
+</select>
+
+<label for="language" data-i="language">Limba aplicației</label>
+<select id="language">
+<option value="ro">Română</option>
+<option value="en">English</option>
+</select>
+
+<label for="playMode" data-i="playMode">Preferințe de redare</label>
+<select id="playMode">
+<option value="embedded" data-i="embedded">Player integrat când este disponibil</option>
+<option value="official" data-i="officialMode">Site oficial</option>
+</select>
+
+<p data-i="local">Setările și favoritele sunt salvate pe acest dispozitiv.</p>
+<button id="clearFav" data-i="clear">Șterge favoritele</button>
+
+<h3>Global TV</h3>
+<p data-i="about">Versiunea 2.0 — Catalog independent de televiziuni și surse oficiale.</p>
+</section>
+</main>
+
+<footer data-i="footer">
+Unele transmisii necesită abonament sau au restricții geografice. Global TV nu retransmite neautorizat conținut TV.
+</footer>
+
+<nav class="bottom">
+<button id="navHome" data-i="home">🏠 Acasă</button>
+<button id="navFav" data-i="favorites">⭐ Favorite</button>
+<button id="navAccount" data-i="account">👤 Cont</button>
+<button id="navSettings" data-i="settings">⚙️ Setări</button>
+</nav>
+
+<script>
+const $=id=>document.getElementById(id);
+
+function read(key,fallback){
+try{return localStorage.getItem(key)??fallback}catch{return fallback}
+}
+function save(key,value){
+try{localStorage.setItem(key,value)}catch{}
+}
+
+const data=[
+['TVR 1','România','https://www.tvrplus.ro/'],
+['TVR 2','România','https://www.tvrplus.ro/'],
+['TVR Info','România,Știri','https://www.tvrplus.ro/'],
+['Digi24','România,Știri','https://www.digi24.ro/live/digi24'],
+['Antena 3 CNN','România,Știri','https://www.antena3.ro/'],
+['Pro TV','România','https://www.protv.ro/'],
+['Antena 1','România','https://a1.ro/'],
+['Kanal D','România','https://www.kanald.ro/'],
+['Prima TV','România','https://www.primatv.ro/'],
+['B1 TV','România,Știri','https://www.b1tv.ro/'],
+['TVR Cultural','România,Muzică,Documentare','https://www.tvrplus.ro/'],
+['France 24','Internaționale,Știri','https://www.france24.com/en/live','https://www.youtube-nocookie.com/embed/h3MuIUNCCzI'],
+['Al Jazeera','Internaționale,Știri','https://www.aljazeera.com/live','https://www.youtube-nocookie.com/embed/gCNeDWCI0vo'],
+['DW','Internaționale,Știri','https://www.dw.com/'],
+['Euronews','Internaționale,Știri','https://www.euronews.com/'],
+['BBC News','Internaționale,Știri','https://www.bbc.com/news'],
+['NASA+','Documentare,Internaționale','https://plus.nasa.gov/'],
+['ARTE','Filme,Documentare,Muzică','https://www.arte.tv/'],
+['FIFA+','Sport','https://www.plus.fifa.com/'],
+['Olympics','Sport','https://www.olympics.com/'],
+['KiKA','Copii','https://www.kika.de/'],
+['Mezzo','Muzică','https://www.mezzo.tv/'],
+['Plex','Filme','https://watch.plex.tv/']
+];
+
+const en={
+subtitle:'Television from around the world',
+install:'Install app',
+account:'👤 My account',
+settings:'⚙️ Settings',
+official:'Open official website',
+close:'Close player',
+name:'Name',
+password:'Password',
+login:'Sign in',
+register:'Create account',
+reset:'Forgot password',
+save:'Save profile',
+verify:'Verify email',
+logout:'Sign out',
+theme:'Appearance',
+dark:'Dark mode',
+light:'Light mode',
+language:'Language',
+playMode:'Playback preferences',
+embedded:'Embedded player when available',
+officialMode:'Official website',
+local:'Settings and favorites are saved on this device.',
+clear:'Clear favorites',
+about:'Version 2.0 — Independent catalog of official TV sources.',
+footer:'Some streams require subscriptions or have geographical restrictions.',
+home:'🏠 Home',
+favorites:'⭐ Favorites'
+};
+
+const ro={};
+document.querySelectorAll('[data-i]').forEach(e=>{
+ro[e.dataset.i]=e.textContent;
+});
+
+let lang=read('gtv-lang','ro')==='en'?'en':'ro';
+const t=(a,b)=>lang==='en'?b:a;
+
+let fav=[];
+try{
+const value=JSON.parse(read('gtv-fav','[]'));
+if(Array.isArray(value))fav=value;
+}catch{}
+
+let cat='Toate';
+let current=null;
+
+const categories=['Toate','România','Internaționale','Știri','Sport','Filme','Documentare','Copii','Muzică','Favorite'];
+const englishCats=['All','Romania','International','News','Sports','Movies','Documentaries','Kids','Music','Favorites'];
+
+function norm(s){
+return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+}
+
+function button(text,fn){
+const b=document.createElement('button');
+b.textContent=text;
+b.onclick=fn;
+return b;
+}
+
+function render(){
+$('cats').replaceChildren();
+categories.forEach((c,i)=>{
+const b=button(t(c,englishCats[i]),()=>{
+cat=c;
+render();
+});
+b.classList.toggle('active',cat===c);
+$('cats').append(b);
+});
+
+const rows=data.filter(d=>
+(cat==='Toate'||(cat==='Favorite'?fav.includes(d[0]):d[1].split(',').includes(cat)))&&
+norm(d[0]).includes(norm($('search').value))
+);
+
+$('count').textContent=rows.length+t(' rezultate',' results');
+$('list').replaceChildren();
+
+for(const d of rows){
+const a=document.createElement('article');
+const h=document.createElement('h3');
+h.textContent=d[0];
+a.append(h,
+button(t('▶ Vizionează','▶ Watch'),()=>watch(d)),
+button(fav.includes(d[0])?t('★ Favorit','★ Favorite'):t('☆ Adaugă','☆ Add'),()=>{
+fav=fav.includes(d[0])?fav.filter(x=>x!==d[0]):[...fav,d[0]];
+save('gtv-fav',JSON.stringify(fav));
+render();
+})
+);
+$('list').append(a);
+}
+}
+
+function watch(d){
+current=d;
+$('player').hidden=false;
+$('title').textContent=d[0];
+$('official').href=d[2];
+
+const embed=Boolean(d[3])&&$('playMode').value!=='official';
+
+$('frame').hidden=!embed;
+$('frame').src=embed?d[3]:'about:blank';
+
+$('status').textContent=embed?
+t('Dacă transmisia nu pornește, deschide site-ul oficial.','If playback fails, open the official website.'):
+t('Vizionarea este disponibilă pe site-ul oficial, dacă furnizorul oferă transmisia.','Watch on the official website if available.');
+
+$('player').scrollIntoView({behavior:'smooth'});
+}
+
+function stop(){
+$('frame').src='about:blank';
+$('player').hidden=true;
+current=null;
+}
+
+function page(p){
+if(p!=='home')stop();
+for(const id of ['home','accountPage','settingsPage']){
+$(id).hidden=id!==p;
+}
+window.scrollTo(0,0);
+}
+
+$('stop').onclick=stop;
+$('search').oninput=render;
+$('navHome').onclick=()=>{
+cat='Toate';
+$('search').value='';
+page('home');
+render();
+};
+$('navFav').onclick=()=>{
+cat='Favorite';
+$('search').value='';
+page('home');
+render();
+};
+$('navAccount').onclick=$('topAccount').onclick=()=>page('accountPage');
+$('navSettings').onclick=$('topSettings').onclick=()=>page('settingsPage');
+
+$('theme').value=read('gtv-theme','dark')==='light'?'light':'dark';
+
+function theme(){
+document.body.classList.toggle('light',$('theme').value==='light');
+save('gtv-theme',$('theme').value);
+}
+
+$('theme').onchange=theme;
+theme();
+
+$('language').value=lang;
+
+function translate(){
+document.documentElement.lang=lang;
+document.querySelectorAll('[data-i]').forEach(e=>{
+e.textContent=(lang==='en'?en:ro)[e.dataset.i]||e.textContent;
+});
+$('search').placeholder=t('Caută un canal...','Search channels...');
+render();
+}
+
+$('language').onchange=()=>{
+lang=$('language').value;
+save('gtv-lang',lang);
+translate();
+};
+
+$('playMode').value=read('gtv-play','embedded')==='official'?'official':'embedded';
+$('playMode').onchange=()=>{
+save('gtv-play',$('playMode').value);
+stop();
+};
+
+$('clearFav').onclick=()=>{
+if(confirm(t('Ștergi toate favoritele?','Clear all favorites?'))){
+fav=[];
+save('gtv-fav','[]');
+render();
+}
+};
+
+translate();
+
+let installPrompt;
+window.addEventListener('beforeinstallprompt',e=>{
+e.preventDefault();
+installPrompt=e;
+$('install').hidden=false;
+});
+
+$('install').onclick=async()=>{
+if(installPrompt){
+await installPrompt.prompt();
+installPrompt=null;
+$('install').hidden=true;
+}
+};
+
+if('serviceWorker' in navigator){
+navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+</script>
+
+<script type="module">
+const msg=s=>document.getElementById('message').textContent=s;
+
+try{
+const {initializeApp}=await import('https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js');
+
+const {
+getAuth,
+createUserWithEmailAndPassword,
+signInWithEmailAndPassword,
+sendPasswordResetEmail,
+onAuthStateChanged,
+signOut,
+updateProfile,
+sendEmailVerification
+}=await import('https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js');
+
+const firebaseConfig={
+apiKey:"AIzaSyD7FBYQziVTz9c3t4yzKWkr50LzoVS4lng",
+authDomain:"global-tv-a68e0.firebaseapp.com",
+projectId:"global-tv-a68e0",
+storageBucket:"global-tv-a68e0.firebasestorage.app",
+messagingSenderId:"625721298819",
+appId:"1:625721298819:web:66400f2ad6a2f8be4530b6"
+};
+
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const el=id=>document.getElementById(id);
+
+function error(e){
+const messages={
+'auth/invalid-email':'Adresa de email nu este validă.',
+'auth/email-already-in-use':'Există deja un cont cu această adresă.',
+'auth/weak-password':'Alege o parolă mai puternică.',
+'auth/invalid-credential':'Email sau parolă incorectă.',
+'auth/network-request-failed':'Verifică conexiunea la internet.',
+'auth/too-many-requests':'Prea multe încercări. Încearcă mai târziu.',
+'auth/operation-not-allowed':'Metoda de autentificare nu este activată.'
+};
+msg(messages[e.code]||'Operațiunea nu a reușit. '+(e.code||'Încearcă din nou.'));
+}
+
+function refresh(user){
+el('guest').hidden=Boolean(user);
+el('profile').hidden=!user;
+if(user){
+el('profileName').textContent=user.displayName||'Utilizator Global TV';
+el('profileEmail').textContent=user.email||'';
+el('newName').value=user.displayName||'';
+el('verified').textContent=user.emailVerified?'Email verificat':'Email neverificat';
+el('verify').hidden=user.emailVerified;
+}
+}
+
+onAuthStateChanged(auth,refresh,error);
+
+for(const id of ['login','register','reset']){
+el(id).disabled=false;
+}
+
+el('register').onclick=async()=>{
+const email=el('email').value.trim();
+const password=el('password').value;
+const name=el('name').value.trim();
+
+if(!email||password.length<8){
+msg('Introdu adresa de email și o parolă de minimum 8 caractere.');
+return;
+}
+
+try{
+const result=await createUserWithEmailAndPassword(auth,email,password);
+el('password').value='';
+if(name)await updateProfile(result.user,{displayName:name});
+refresh(result.user);
+msg('Contul a fost creat!');
+try{
+await sendEmailVerification(result.user);
+msg('Cont creat! Verifică mesajul primit pe email.');
+}catch{
+msg('Cont creat. Poți solicita verificarea emailului din profil.');
+}
+}catch(e){error(e)}
+};
+
+el('login').onclick=async()=>{
+try{
+await signInWithEmailAndPassword(auth,el('email').value.trim(),el('password').value);
+el('password').value='';
+msg('Te-ai conectat cu succes!');
+}catch(e){error(e)}
+};
+
+el('reset').onclick=async()=>{
+const email=el('email').value.trim();
+if(!email){
+msg('Introdu mai întâi adresa de email.');
+return;
+}
+try{
+await sendPasswordResetEmail(auth,email);
+msg('Dacă adresa este înregistrată, vei primi instrucțiuni pentru resetarea parolei.');
+}catch(e){error(e)}
+};
+
+el('saveName').onclick=async()=>{
+try{
+if(!auth.currentUser)return;
+await updateProfile(auth.currentUser,{displayName:el('newName').value.trim()});
+refresh(auth.currentUser);
+msg('Profil salvat!');
+}catch(e){error(e)}
+};
+
+el('verify').onclick=async()=>{
+try{
+if(!auth.currentUser)return;
+await auth.currentUser.reload();
+refresh(auth.currentUser);
+if(auth.currentUser.emailVerified){
+msg('Email verificat!');
+}else{
+await sendEmailVerification(auth.currentUser);
+msg('Mesajul de verificare a fost trimis.');
+}
+}catch(e){error(e)}
+};
+
+el('logout').onclick=async()=>{
+try{
+await signOut(auth);
+msg('Te-ai deconectat.');
+}catch(e){error(e)}
+};
+
+}catch(e){
+msg('Serviciul de autentificare nu s-a încărcat. Verifică internetul și configurația Firebase.');
+}
+</script>
+</body>
+</html>
